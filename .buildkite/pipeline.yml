@@ -13,8 +13,8 @@ steps:
                   - "-c"
                   - |
                     /kaniko/executor \
-                      --dockerfile=$BUILDKITE_BUILD_CHECKOUT_PATH/Dockerfile \
-                      --context=$BUILDKITE_BUILD_CHECKOUT_PATH \
+                      --dockerfile=${BUILDKITE_BUILD_CHECKOUT_PATH}/Dockerfile \
+                      --context=${BUILDKITE_BUILD_CHECKOUT_PATH} \
                       --destination=108766552648.dkr.ecr.ap-northeast-2.amazonaws.com/my-web-app:${BUILDKITE_BUILD_NUMBER}
                 env:
                   - name: AWS_REGION
@@ -23,10 +23,9 @@ steps:
                   - name: aws-creds
                     mountPath: /kaniko/.aws
                     readOnly: true
-            extraVolumeMounts:
-              - name: aws-creds
-                mountPath: /kaniko/.aws
-                readOnly: true
+                extraVolumeMounts:
+                  - name: workspace
+                    mountPath: /buildkite/builds
             volumes:
               - name: aws-creds
                 secret:
