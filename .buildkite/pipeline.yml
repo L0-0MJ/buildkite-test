@@ -1,5 +1,5 @@
 steps:
-  - label: "🔍 경로 확인 (1회성 진단)"
+  - label: "🔍 Dockerfile 내용 확인 (1회성)"
     agents:
       queue: "temp-k8s-vm"
     plugins:
@@ -12,10 +12,9 @@ steps:
                 args:
                   - "-c"
                   - |
-                    echo "1) BUILDKITE_BUILD_CHECKOUT_PATH = ${BUILDKITE_BUILD_CHECKOUT_PATH}"
-                    echo "2) /workspace 내용:"
-                    ls -la /workspace 2>&1
-                    echo "3) CHECKOUT_PATH 내용:"
+                    echo "=== /workspace/build 전체 구조 ==="
+                    find /workspace/build -maxdepth 6 2>&1
+                    echo "=== 발견된 Dockerfile 내용 ==="
+                    cat /workspace/build/buildkite/Dockerfile 2>&1
+                    echo "=== CHECKOUT_PATH 내용 (혹시 다른 곳에 있는지) ==="
                     ls -la "${BUILDKITE_BUILD_CHECKOUT_PATH}" 2>&1
-                    echo "4) Dockerfile 찾기 (전체 탐색):"
-                    find / -maxdepth 8 -name "Dockerfile" 2>/dev/null
