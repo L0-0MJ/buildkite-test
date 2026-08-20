@@ -29,6 +29,8 @@ steps:
 
   - wait
 
+  - wait
+
   - label: "🚀 쿠버네티스에 배포"
     agents:
       queue: "temp-k8s-vm"
@@ -36,3 +38,9 @@ steps:
       kubectl set image deployment/my-web-app web=108766552648.dkr.ecr.ap-northeast-2.amazonaws.com/my-web-app:${BUILDKITE_BUILD_NUMBER} \
         --namespace=default || \
       kubectl apply -f k8s/deployment.yaml
+    plugins:
+      - kubernetes:
+          podSpecPatch:
+            containers:
+              - name: container-0
+                image: bitnami/kubectl:latest
