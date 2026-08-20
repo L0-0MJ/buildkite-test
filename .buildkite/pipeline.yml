@@ -1,0 +1,21 @@
+steps:
+  - label: "🐳 이미지 빌드 & ECR 푸시"
+    agents:
+      queue: "temp-k8s-vm"
+    plugins:
+      - kaniko#v1.1.0:
+          registry: "108766552648.dkr.ecr.ap-northeast-2.amazonaws.com"
+          image: "my-web-app"
+          tag: "${BUILDKITE_BUILD_NUMBER}"
+          dockerfile: Dockerfile
+          context: .
+
+  - wait
+
+  - label: "🚀 쿠버네티스에 배포"
+    agents:
+      queue: "temp-k8s-vm"
+    command: |
+      kubectl set image deployment/my-web-app web=108766552648.dkr.ecr.ap-northeast-2.amazonaws.commy-web-app:${BUILDKITE_BUILD_NUMBER} \
+        --namespace=default || \
+      kubectl apply -f k8s/deployment.yaml
