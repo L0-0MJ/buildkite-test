@@ -35,9 +35,9 @@ steps:
     agents:
       queue: "temp-k8s-vm"
     command: |
+      kubectl apply -f k8s/deployment.yaml --namespace=default
       kubectl set image deployment/my-web-app web=108766552648.dkr.ecr.ap-northeast-2.amazonaws.com/my-web-app:${BUILDKITE_BUILD_NUMBER} \
-        --namespace=default || \
-      kubectl apply -f k8s/deployment.yaml
+        --namespace=default
     plugins:
       - kubernetes:
           podSpecPatch:
