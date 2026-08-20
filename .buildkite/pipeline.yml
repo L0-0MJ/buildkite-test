@@ -1,5 +1,5 @@
 steps:
-  - label: "🔍 Dockerfile 내용 확인 (1회성)"
+  - label: "🐳 이미지 빌드 & ECR 푸시"
     agents:
       queue: "temp-k8s-vm"
     plugins:
@@ -12,9 +12,27 @@ steps:
                 args:
                   - "-c"
                   - |
-                    echo "=== /workspace/build 전체 구조 ==="
-                    find /workspace/build -maxdepth 6 2>&1
-                    echo "=== 발견된 Dockerfile 내용 ==="
-                    cat /workspace/build/buildkite/Dockerfile 2>&1
-                    echo "=== CHECKOUT_PATH 내용 (혹시 다른 곳에 있는지) ==="
-                    ls -la "${BUILDKITE_BUILD_CHECKOUT_PATH}" 2>&1
+                    export AWS_SHARED_CREDENTIALS_FILE=/root/.aws/credentials
+                    export AWS_REGION=ap-northeast-2
+                    /kaniko/executor \
+                      --dockerfile=/workspace/build/buildkite/Dockerfile \
+                      --context=/workspace/build/buildkite \
+                      --destination=108766552648.dkr.ecr.ap-northeast-2.amazonaws.com/my-web-app:${BUILDKITE_BUILD_NUMBER}
+                volumeMounts:
+                  - name: aws-creds
+                    mountPath: /root/.aws
+                    readOnly: true
+            volumes:
+              - name: aws-creds
+                secret:
+                  secretName: aws-ecr-credentials
+
+  - wait
+
+  - label: "🚀 쿠버네티스에 배포"
+    agents:
+      queue: "temp-k8s-vm"
+    command: |
+      kubectl set image deployment/my-web-app web=108766552648.dkr.ecr.ap-northeast-2.amazonaws.com/my-web-app:${BUILDKITE_BUILD_NUMBER} \
+        --namespace=default || \
+      kubectl apply -f k8s/deployment.yaml
