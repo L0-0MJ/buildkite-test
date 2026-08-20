@@ -8,13 +8,17 @@ steps:
             containers:
               - name: container-0
                 image: gcr.io/kaniko-project/executor:debug
+                command: ["/busybox/sh"]
                 args:
-                  - --dockerfile=${BUILDKITE_BUILD_CHECKOUT_PATH}/Dockerfile
-                  - --context=${BUILDKITE_BUILD_CHECKOUT_PATH}
-                  - --destination=108766552648.dkr.ecr.ap-northeast-2.amazonaws.com/my-web-app:${BUILDKITE_BUILD_NUMBER}
+                  - "-c"
+                  - |
+                    /kaniko/executor \
+                      --dockerfile=$BUILDKITE_BUILD_CHECKOUT_PATH/Dockerfile \
+                      --context=$BUILDKITE_BUILD_CHECKOUT_PATH \
+                      --destination=108766552648.dkr.ecr.ap-northeast-2.amazonaws.com/my-web-app:${BUILDKITE_BUILD_NUMBER}
                 env:
                   - name: AWS_REGION
-                    value: "<리전>"
+                    value: ap-northeast-2
                 volumeMounts:
                   - name: aws-creds
                     mountPath: /kaniko/.aws
