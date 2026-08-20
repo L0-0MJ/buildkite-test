@@ -3,12 +3,30 @@ steps:
     agents:
       queue: "temp-k8s-vm"
     plugins:
-      - kaniko#v1.1.0:
-          registry: "108766552648.dkr.ecr.ap-northeast-2.amazonaws.com"
-          image: "my-web-app"
-          tag: "${BUILDKITE_BUILD_NUMBER}"
-          dockerfile: Dockerfile
-          context: .
+      - kubernetes:
+          podSpecPatch:
+            containers:
+              - name: container-0
+                image: gcr.io/kaniko-project/executor:debug
+                args:
+                  - --dockerfile=${BUILDKITE_BUILD_CHECKOUT_PATH}/Dockerfile
+                  - --context=${BUILDKITE_BUILD_CHECKOUT_PATH}
+                  - --destination=108766552648.dkr.ecr.ap-northeast-2.amazonaws.com/my-web-app:${BUILDKITE_BUILD_NUMBER}
+                env:
+                  - name: AWS_REGION
+                    value: "<리전>"
+                volumeMounts:
+                  - name: aws-creds
+                    mountPath: /kaniko/.aws
+                    readOnly: true
+            extraVolumeMounts:
+              - name: aws-creds
+                mountPath: /kaniko/.aws
+                readOnly: true
+            volumes:
+              - name: aws-creds
+                secret:
+                  secretName: aws-ecr-credentials
 
   - wait
 
@@ -16,6 +34,6 @@ steps:
     agents:
       queue: "temp-k8s-vm"
     command: |
-      kubectl set image deployment/my-web-app web=108766552648.dkr.ecr.ap-northeast-2.amazonaws.commy-web-app:${BUILDKITE_BUILD_NUMBER} \
+      kubectl set image deployment/my-web-app web=108766552648.dkr.ecr.ap-northeast-2.amazonaws.com/my-web-app:${BUILDKITE_BUILD_NUMBER} \
         --namespace=default || \
       kubectl apply -f k8s/deployment.yaml
