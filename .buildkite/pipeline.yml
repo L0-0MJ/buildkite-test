@@ -1,5 +1,5 @@
 steps:
-  - label: "🐳 이미지 빌드 & ECR 푸시"
+  - label: "🔍 경로 확인 (1회성 진단)"
     agents:
       queue: "temp-k8s-vm"
     plugins:
@@ -12,31 +12,10 @@ steps:
                 args:
                   - "-c"
                   - |
-                    /kaniko/executor \
-                      --dockerfile=${BUILDKITE_BUILD_CHECKOUT_PATH}/Dockerfile \
-                      --context=${BUILDKITE_BUILD_CHECKOUT_PATH} \
-                      --destination=108766552648.dkr.ecr.ap-northeast-2.amazonaws.com/my-web-app:${BUILDKITE_BUILD_NUMBER}
-                env:
-                  - name: AWS_REGION
-                    value: ap-northeast-2
-                volumeMounts:
-                  - name: aws-creds
-                    mountPath: /kaniko/.aws
-                    readOnly: true
-                extraVolumeMounts:
-                  - name: workspace
-                    mountPath: /buildkite/builds
-            volumes:
-              - name: aws-creds
-                secret:
-                  secretName: aws-ecr-credentials
-
-  - wait
-
-  - label: "🚀 쿠버네티스에 배포"
-    agents:
-      queue: "temp-k8s-vm"
-    command: |
-      kubectl set image deployment/my-web-app web=108766552648.dkr.ecr.ap-northeast-2.amazonaws.com/my-web-app:${BUILDKITE_BUILD_NUMBER} \
-        --namespace=default || \
-      kubectl apply -f k8s/deployment.yaml
+                    echo "1) BUILDKITE_BUILD_CHECKOUT_PATH = ${BUILDKITE_BUILD_CHECKOUT_PATH}"
+                    echo "2) /workspace 내용:"
+                    ls -la /workspace 2>&1
+                    echo "3) CHECKOUT_PATH 내용:"
+                    ls -la "${BUILDKITE_BUILD_CHECKOUT_PATH}" 2>&1
+                    echo "4) Dockerfile 찾기 (전체 탐색):"
+                    find / -maxdepth 8 -name "Dockerfile" 2>/dev/null
